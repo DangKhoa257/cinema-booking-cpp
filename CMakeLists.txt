@@ -85,6 +85,18 @@ if(BUILD_TESTING)
             ASSET_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}/qt/assets")
         add_test(NAME test_v2_qt_autosave COMMAND test_v2_qt_autosave)
         set_tests_properties(test_v2_qt_autosave PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        add_executable(test_v2_schedule_refresh tests/test_v2_schedule_refresh.cpp)
+        target_link_libraries(test_v2_schedule_refresh PRIVATE oop_cinema_ui)
+        target_compile_definitions(test_v2_schedule_refresh PRIVATE
+            MOVIE_DATA_FILE="${CMAKE_CURRENT_SOURCE_DIR}/data/v2/movie_details.txt"
+            CINEMA_DATA_FILE="${CMAKE_CURRENT_SOURCE_DIR}/data/v2/cinema_demo.txt"
+            ASSET_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}/qt/assets")
+        add_test(NAME v2_schedule_refresh_flow
+            COMMAND ${CMAKE_COMMAND}
+                "-DAPP=$<TARGET_FILE:test_v2_schedule_refresh>"
+                "-DDATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/v2_schedule_refresh_data"
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/v2_schedule_refresh_flow.cmake")
+        set_tests_properties(v2_schedule_refresh_flow PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
         add_executable(test_qt_ui tests/test_qt_ui.cpp)
         target_link_libraries(test_qt_ui PRIVATE cinema_qt_ui)
         add_test(NAME test_qt_ui COMMAND test_qt_ui)
