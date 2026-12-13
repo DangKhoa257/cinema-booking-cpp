@@ -18,4 +18,6 @@
 
 | Poster thật / 2026-11-26 | Codex dưới điều phối TV1 | Tích hợp 9 poster do TV1 gửi, 4 phim mới, banner riêng từng phim, ẩn phim thiếu poster khỏi đặt mới; giữ lịch sử cũ | Test ánh xạ ảnh/banner, CTest 3 cấu hình, GUI Windows thật và ZIP chạy với PATH tối thiểu | Chưa có quyền phân phối công khai xác nhận và poster phim thứ 10 | TV1 review PR, xác nhận quyền poster và cập nhật phim đang chiếu trước demo |
 
+| Làm mới lịch demo / 2026-12-13 | Codex theo yêu cầu TV1 | Giữ lịch và vé lịch sử khi bản lưu hết suất; thêm suất demo tương lai với ID mới cho phòng tương thích | Test ba tiến trình, Qt Debug 21/21 CTest; kiểm tra GUI Windows có suất ngày 14–15/12 | Chưa thử với cấu trúc phòng tùy chỉnh khác mẫu; file lưu V2 vẫn gồm nhiều file | TV1 review PR, xác minh lịch demo trước buổi trình bày |
+
 Mỗi thành viên gửi cập nhật thật theo tuần. Không điền tiến độ giả cho TV2–TV6.
