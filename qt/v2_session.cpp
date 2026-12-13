@@ -35,6 +35,21 @@ const CinemaRoom* roomFor(const CinemaV2& cinema, int id) {
     return nullptr;
 }
 
+bool sameDemoRoom(const CinemaV2& saved, const CinemaV2& demo, int roomId) {
+    const auto* savedRoom = roomFor(saved, roomId);
+    const auto* demoRoom = roomFor(demo, roomId);
+    const auto* savedBranch = saved.branches().findByRoom(roomId);
+    const auto* demoBranch = demo.branches().findByRoom(roomId);
+    const auto* savedLayout = saved.layout(roomId);
+    const auto* demoLayout = demo.layout(roomId);
+    return savedRoom && demoRoom && savedBranch && demoBranch && savedBranch->active &&
+        savedBranch->id == demoBranch->id && savedLayout && demoLayout &&
+        savedLayout->rowCount() == demoLayout->rowCount() &&
+        savedLayout->seatsPerRow() == demoLayout->seatsPerRow() &&
+        savedLayout->aisleAfter() == demoLayout->aisleAfter() &&
+        savedLayout->vipFromRow() == demoLayout->vipFromRow();
+}
+
 // Đơn đã tạo trước khi danh mục bắp nước đổi sang 5 món vẫn dùng giá cũ.
 long long previousSnackTotal(const std::vector<int>& quantities) {
     static const std::array<long long, 6> prices{
@@ -447,6 +462,45 @@ bool V2Session::load() {
         if (!combined.find(current.movieId) && !combined.add(current, coreError)) {
             error_ = moneyError(coreError); return false;
         }
+    // Bản lưu dùng giờ tuyệt đối. Chỉ khi không còn suất đặt được, lấy các
+    // quy tắc demo T để thêm suất mới; không dịch giờ hay đổi ID suất cũ.
+    QString scheduleNotice;
+    const std::string now = currentVietnamTime();
+    bool hasUpcoming = false;
+    for (const auto& show : cinema.schedule().getShowtimes()) {
+        const auto* current = currentCatalog.find(show.getMovieId());
+        if (current && !current->posterAsset.empty() && cinema.isBookable(show.getId(), now)) {
+            hasUpcoming = true;
+            break;
+        }
+    }
+    if (!hasUpcoming) {
+        CinemaV2 demo;
+        std::string demoError;
+        int added = 0;
+        int nextId = 1;
+        for (const auto& show : cinema.schedule().getShowtimes()) {
+            if (show.getId() == INT_MAX) { nextId = 0; break; }
+            nextId = std::max(nextId, show.getId() + 1);
+        }
+        if (nextId > 0 && demo.load(nativePath(cinemaFile_), combined, demoError, now)) {
+            for (const auto& show : demo.schedule().getShowtimes()) {
+                const auto* current = currentCatalog.find(show.getMovieId());
+                if (!current || current->posterAsset.empty() ||
+                    !sameDemoRoom(cinema, demo, show.getRoomId())) continue;
+                if (cinema.addShowtime(Showtime(nextId, show.getMovieId(), show.getRoomId(),
+                        show.getStartTime(), show.getEndTime(), show.getPriceVnd()),
+                        combined, demoError)) {
+                    ++added;
+                    if (nextId == INT_MAX) break;
+                    ++nextId;
+                }
+            }
+        }
+        scheduleNotice = added > 0 ?
+            QString("Đã bổ sung %1 suất demo mới. Suất và vé cũ được giữ nguyên.").arg(added) :
+            "Chưa thể bổ sung lịch demo cho phòng hiện có; bản lưu được giữ nguyên.";
+    }
     booking_.reset();
     movies_ = std::move(combined);
     featuredIds_.clear();
@@ -460,6 +514,7 @@ bool V2Session::load() {
     ready_ = true;
     dirty_ = false;
     protectedSave_ = false;
+    notice_ = scheduleNotice;
     return true;
 }
 
